@@ -367,6 +367,55 @@
       font-weight: 500;
     }
 
+    /* 학생 아이디 로그인 바 스타일 */
+    .student-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background-color: #FCFBF9;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+    }
+
+    .student-status {
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .student-badge {
+      display: inline-block;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin: 0 4px;
+    }
+
+    .student-login-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      max-width: 360px;
+    }
+
+    .student-login-form input {
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .student-login-form .btn {
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
     /* 이번 달 우리 반 베스트 5 카드 스타일 */
     .best-card {
       background: linear-gradient(180deg, #FFFDF9 0%, #FAF5EC 100%);
@@ -730,6 +779,20 @@
   </header>
 
   <div class="container">
+    <!-- 학생 아이디 자동 기억 로그인 바 -->
+    <section class="student-bar" id="student-bar">
+      <div class="student-status" id="student-status-text">
+        학생 아이디를 만들면 다음 접속부터 자동으로 로그인됩니다.
+      </div>
+      <form class="student-login-form" id="student-login-form" style="display: none;">
+        <input type="text" id="student-id-input" placeholder="예: 3반01번 또는 지수" maxlength="20" required>
+        <button type="submit" class="btn btn-primary" style="width: auto; margin-top: 0;">아이디 저장</button>
+      </form>
+      <div id="student-active-actions" style="display: none;">
+        <button type="button" class="btn btn-outline" id="change-student-btn">아이디 변경</button>
+      </div>
+    </section>
+
     <!-- 상태 알림 영역 -->
     <div id="status-bar"></div>
 
@@ -824,36 +887,53 @@
 
   <script>
     // 전역 상태 관리
+    const STUDENT_STORAGE_KEY = 'reading_notes_student_id';
     let quotes = [];
     let currentBestQuotes = [];
     let pendingDeleteRow = null;
+    let currentStudentId = localStorage.getItem(STUDENT_STORAGE_KEY) || '';
 
     // DOM 요소
+    const studentStatusText = document.getElementById('student-status-text');
+    const studentLoginForm = document.getElementById('student-login-form');
+    const studentIdInput = document.getElementById('student-id-input');
+    const studentActiveActions = document.getElementById('student-active-actions');
+    const changeStudentBtn = document.getElementById('change-student-btn');
     const statusBar = document.getElementById('status-bar');
-    const quoteForm = document.getElementById('quote-form');
-    const quoteListEl = document.getElementById('quote-list');
-    const bestListEl = document.getElementById('best-list');
-    const bestMonthTitleEl = document.getElementById('best-month-title');
-    const printBestBtn = document.getElementById('print-best-btn');
-    const selectAllCheckbox = document.getElementById('select-all');
-    const selectedCountEl = document.getElementById('selected-count');
-    const totalCountEl = document.getElementById('total-count');
-    const previewModal = document.getElementById('preview-modal');
-    const printArea = document.getElementById('print-area');
-    const confirmModal = document.getElementById('confirm-modal');
-
-    // 상태 메시지 표시 함수
-    function showStatus(type, message) {
-      statusBar.className = type;
-      statusBar.textContent = message;
-      if (type === 'success') {
-        setTimeout(() => {
-          statusBar.style.display = 'none';
-        }, 3500);
+    // 학생 아이디 UI 갱신 (한 번 만들면 localStorage에 저장되어 다음 방문 시 자동 로그인)
+    function updateStudentLoginUI() {
+      if (currentStudentId) {
+        studentStatusText.innerHTML = `자동 로그인됨: <span class="student-badge">${escapeHtml(currentStudentId)}</span> 님으로 별점을 남깁니다.`;
+        studentLoginForm.style.display = 'none';
+        studentActiveActions.style.display = 'inline-flex';
       } else {
-        statusBar.style.display = 'block';
+        studentStatusText.innerHTML = `<strong>학생 아이디 만들기:</strong> 한 번 입력해 두면 다음부터 자동으로 로그인됩니다.`;
+        studentLoginForm.style.display = 'flex';
+        studentActiveActions.style.display = 'none';
+        studentIdInput.value = '';
       }
     }
+
+    // 학생 아이디 최초 생성/저장
+    studentLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inputVal = studentIdInput.value.trim();
+      if (!inputVal) return;
+
+      currentStudentId = inputVal;
+      localStorage.setItem(STUDENT_STORAGE_KEY, currentStudentId);
+      updateStudentLoginUI();
+      showStatus('success', `🎉 '${currentStudentId}' 아이디로 자동 로그인이 설정되었습니다!`);
+      await loadQuotes();
+    });
+
+    // 다른 아이디로 변경하기
+    changeStudentBtn.addEventListener('click', () => {
+      currentStudentId = '';
+      localStorage.removeItem(STUDENT_STORAGE_KEY);
+      updateStudentLoginUI();
+      studentIdInput.focus();
+    });
 
     // API URL 설정 확인
     function checkApiUrl() {
@@ -872,7 +952,10 @@
 
       showStatus('loading', '⏳ 스프레드시트에서 글귀를 불러오는 중입니다...');
       try {
-        const response = await fetch(API_URL);
+        const urlWithStudent = currentStudentId
+          ? `${API_URL}${API_URL.includes('?') ? '&' : '?'}studentId=${encodeURIComponent(currentStudentId)}`
+          : API_URL;
+        const response = await fetch(urlWithStudent);
         if (!response.ok) throw new Error('서버 응답 오류 (' + response.status + ')');
         
         const result = await response.json();
@@ -900,11 +983,11 @@
 
       bestMonthTitleEl.textContent = `${currentMonth}월`;
 
-      // 이번 달에 저장되었고, 별점이 1점 이상인 글귀 필터링
+      // 이번 달에 저장되었고, 평균 별점이 1점 이상인 글귀 필터링
       let monthlyRated = quotes.filter(item => {
         const dateStr = String(item.date || item.rawDate || '');
         const isThisMonth = dateStr.startsWith(currentYmDot) || dateStr.startsWith(currentYmDash);
-        return isThisMonth && (Number(item.rating) || 0) > 0;
+        return isThisMonth && (Number(item.avgRating ?? item.rating) || 0) > 0;
       });
 
       if (monthlyRated.length === 0) {
@@ -918,9 +1001,12 @@
         return;
       }
 
-      // 별점 높은 순 정렬 (동점일 경우 최신 등록 순)
+      // 평균 별점 높은 순 정렬 (동점일 경우 참여 인원 수, 최신 등록 순)
       monthlyRated.sort((a, b) => {
-        if (b.rating !== a.rating) return b.rating - a.rating;
+        const avgA = Number(a.avgRating ?? a.rating) || 0;
+        const avgB = Number(b.avgRating ?? b.rating) || 0;
+        if (avgB !== avgA) return avgB - avgA;
+        if ((b.voteCount || 0) !== (a.voteCount || 0)) return (b.voteCount || 0) - (a.voteCount || 0);
         return b.row - a.row;
       });
 
@@ -931,7 +1017,10 @@
       currentBestQuotes.forEach((item, idx) => {
         const rank = idx + 1;
         const pageStr = item.page ? ` · ${escapeHtml(item.page)}` : '';
-        const starsDisplay = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+        const avgVal = Number(item.avgRating ?? item.rating) || 0;
+        const filledStars = Math.round(avgVal);
+        const starsDisplay = '★'.repeat(filledStars) + '☆'.repeat(5 - filledStars);
+        const voteInfo = item.voteCount ? ` · ${item.voteCount}명 참여` : '';
 
         const div = document.createElement('div');
         div.className = 'best-item';
@@ -941,7 +1030,7 @@
             <div class="best-quote">${escapeHtml(item.quote)}</div>
             <div class="best-meta">
               <span>${escapeHtml(item.title)}${pageStr}</span>
-              <span class="best-stars" title="${item.rating}점">${starsDisplay} (${item.rating}점)</span>
+              <span class="best-stars" title="평균 ${avgVal}점">${starsDisplay} 평균 ${avgVal}점${voteInfo}</span>
             </div>
           </div>
         `;
@@ -973,14 +1062,20 @@
         div.className = 'quote-item';
         
         const pageStr = item.page ? ` · ${escapeHtml(item.page)}` : '';
-        const currentRating = Number(item.rating) || 0;
+        const avgRating = Number(item.avgRating ?? item.rating) || 0;
+        const myRating = Number(item.myRating) || 0;
+        const highlightStarCount = currentStudentId ? myRating : Math.round(avgRating);
 
         // 별 1~5개 버튼 HTML 생성
         let starsHtml = '';
         for (let s = 1; s <= 5; s++) {
-          const isActive = s <= currentRating ? 'active' : '';
+          const isActive = s <= highlightStarCount ? 'active' : '';
           starsHtml += `<button type="button" class="star-btn ${isActive}" onclick="rateQuote(${item.row}, ${s})" title="${s}점 주기">★</button>`;
         }
+
+        const scoreLabel = avgRating > 0
+          ? `평균 ${avgRating}점${item.voteCount ? ` (${item.voteCount}명)` : ''}${currentStudentId ? ` · 내 점수 ${myRating}점` : ''}`
+          : '별점을 눌러보세요';
         
         div.innerHTML = `
           <input type="checkbox" class="quote-checkbox" data-id="${item.row}" checked>
@@ -993,7 +1088,7 @@
             <div class="quote-footer">
               <div class="star-rating">
                 ${starsHtml}
-                <span class="rating-score">${currentRating > 0 ? currentRating + '점' : '별점을 눌러보세요'}</span>
+                <span class="rating-score">${scoreLabel}</span>
               </div>
               <button type="button" class="btn-delete" onclick="deleteQuote(${item.row})" title="삭제">삭제</button>
             </div>
@@ -1015,18 +1110,17 @@
     async function rateQuote(rowNumber, rating) {
       if (!checkApiUrl()) return;
 
-      // 사용자 경험을 위해 화면에 먼저 즉시 반영 (Optimistic UI)
-      const target = quotes.find(q => q.row === rowNumber);
-      const prevRating = target ? target.rating : 0;
-      if (target) {
-        // 같은 별점을 다시 누르면 0점으로 취소
-        target.rating = (prevRating === rating) ? 0 : rating;
-        renderQuotes();
-        renderBestQuotes();
+      if (!currentStudentId) {
+        showStatus('error', '⚠️ 먼저 위에서 학생 아이디를 만들고 저장해 주세요!');
+        studentIdInput.focus();
+        return;
       }
 
-      const finalRating = target ? target.rating : rating;
-      showStatus('loading', '⭐ 별점을 스프레드시트에 반영하고 있습니다...');
+      const target = quotes.find(q => q.row === rowNumber);
+      const prevMyRating = target ? (Number(target.myRating) || 0) : 0;
+      const finalRating = (prevMyRating === rating) ? 0 : rating;
+
+      showStatus('loading', `⭐ '${currentStudentId}'님의 별점을 반영하고 있습니다...`);
 
       try {
         const response = await fetch(API_URL, {
@@ -1035,24 +1129,28 @@
           body: JSON.stringify({
             action: 'rate',
             row: rowNumber,
-            rating: finalRating
+            rating: finalRating,
+            studentId: currentStudentId
           })
         });
 
         const result = await response.json();
         if (result.status === 'success') {
-          showStatus('success', finalRating > 0 ? `⭐ ${finalRating}점이 반영되었습니다!` : '별점이 취소되었습니다.');
+          if (target) {
+            target.myRating = finalRating;
+            target.avgRating = Number(result.avgRating) || 0;
+            target.rating = target.avgRating;
+            target.voteCount = Number(result.voteCount) || 0;
+            target.ratingSummary = result.ratingSummary || '';
+            renderQuotes();
+            renderBestQuotes();
+          }
+          showStatus('success', finalRating > 0 ? `⭐ '${currentStudentId}'님 ${finalRating}점이 반영되었습니다!` : '별점이 취소되었습니다.');
         } else {
           throw new Error(result.message || '별점 반영 중 오류가 발생했습니다.');
         }
       } catch (error) {
         console.error(error);
-        // 실패 시 원래 별점으로 복구
-        if (target) {
-          target.rating = prevRating;
-          renderQuotes();
-          renderBestQuotes();
-        }
         showStatus('error', '❌ 별점 저장 실패: ' + error.message + ' (Code.gs 수정 후 새 버전으로 배포했는지 확인해 주세요.)');
       }
     }
@@ -1309,7 +1407,10 @@
     document.getElementById('refresh-btn').addEventListener('click', loadQuotes);
 
     // 앱 시작 시 목록 불러오기
-    window.addEventListener('DOMContentLoaded', loadQuotes);
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStudentLoginUI();
+      loadQuotes();
+    });
   </script>
 </body>
 </html>
