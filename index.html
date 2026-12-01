@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 필사 모음집</title>
+  
+  <!-- Google Fonts: 고운 바탕 & 나눔 명조 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <script>
+    // =========================================================================
+    // [설정] 아래 따옴표 안에 Google Apps Script 배포 후 받은 웹 앱 URL을 붙여넣으세요!
+    // 예시: const API_URL = "https://script.google.com/macros/s/AKfycbx.../exec";
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbws6ntd1NW97G3MM5IOW6ZAml9MLxZnbJX4Cp0ktzKThoWwoX1mR6-bFZWf-eyJpJ87/exec";
+  </script>
+
+  <style>
+    :root {
+      --bg-paper: #FAF8F5;       /* 따뜻한 종이 질감 배경 */
+      --bg-card: #FFFFFF;        /* 카드 배경 */
+      --text-main: #2C2A29;      /* 먹색 기본 텍스트 */
+      --text-sub: #6E6A66;       /* 차분한 보조 텍스트 */
+      --accent: #5C4B3B;         /* 포인트 컬러 (딥 우드/세피아 브라운) */
+      --accent-hover: #46382B;
+      --border-light: #E6E1D8;   /* 연한 테두리 */
+      --danger: #C84B31;         /* 삭제 버튼 색상 */
+      --star-active: #D99B26;    /* 따뜻한 골드 별점 색상 */
+      --star-inactive: #DCD7CE;  /* 비활성 별점 색상 */
+      --font-serif: 'Gowun Batang', 'Nanum Myeongjo', serif;
+      --font-sans: 'Noto Sans KR', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+
+    /* 헤더 */
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 24px 20px;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-family: var(--font-serif);
+      font-size: 1.8rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    /* 메인 컨테이너 */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* 상태 알림 배너 */
+    #status-bar {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    #status-bar.loading {
+      display: block;
+      background-color: #EFECE6;
+      color: var(--accent);
+      border: 1px solid #DCD5C9;
+    }
+    #status-bar.success {
+      display: block;
+      background-color: #EBF3EC;
+      color: #2E6B3E;
+      border: 1px solid #C6DFC9;
+    }
+    #status-bar.error {
+      display: block;
+      background-color: #FDF0ED;
+      color: var(--danger);
+      border: 1px solid #F3C6BC;
+    }
+
+    /* 입력 카드 */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group.page-input {
+      flex: 0 0 130px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      background-color: #FCFBF9;
+      color: var(--text-main);
+      transition: border-color 0.2s;
+    }
+
+    textarea {
+      font-family: var(--font-serif);
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.7;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+    }
+
+    /* 버튼 스타일 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+
+    .btn-outline:hover {
+      background-color: #F4F0EA;
+    }
+
+    .btn-print {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+    }
+
+    .btn-print:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* 목록 컨트롤 바 */
+    .list-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .select-all-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 글귀 목록 아이템 */
+    .quote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quote-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background-color: #FCFBF9;
+      transition: border-color 0.2s;
+    }
+
+    .quote-item:hover {
+      border-color: #C9BFB2;
+    }
+
+    .quote-item input[type="checkbox"] {
+      margin-top: 4px;
+    }
+
+    .quote-content {
+      flex: 1;
+    }
+
+    .quote-meta {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .quote-text {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      line-height: 1.65;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #A09A93;
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .btn-delete:hover {
+      color: var(--danger);
+      background-color: #FDF0ED;
+    }
+
+    /* 별점 UI 스타일 */
+    .quote-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #EAE4DA;
+    }
+
+    .star-rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--star-inactive);
+      padding: 2px;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .star-btn:hover {
+      transform: scale(1.2);
+    }
+
+    .star-btn.active {
+      color: var(--star-active);
+    }
+
+    .rating-score {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    /* 이번 달 우리 반 베스트 5 카드 스타일 */
+    .best-card {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FAF5EC 100%);
+      border: 1px solid #DFD4C3;
+    }
+
+    .best-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .best-header .card-title {
+      margin-bottom: 0;
+    }
+
+    .best-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .best-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background-color: #FFFFFF;
+      border: 1px solid #EAE2D6;
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(92, 75, 59, 0.04);
+    }
+
+    .rank-badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .rank-badge.top-1 {
+      background-color: #C58917;
+      box-shadow: 0 2px 6px rgba(197, 137, 23, 0.3);
+    }
+
+    .best-content {
+      flex: 1;
+    }
+
+    .best-quote {
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      color: var(--text-main);
+      line-height: 1.6;
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+    }
+
+    .best-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+    }
+
+    .best-stars {
+      color: var(--star-active);
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    /* 커스텀 확인 모달 (confirm 대체) */
+    .confirm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 28, 26, 0.5);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .confirm-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .confirm-box p {
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      color: var(--text-main);
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .confirm-actions .btn {
+      flex: 1;
+      padding: 10px;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+
+    /* =====================================================================
+       필사지 미리보기 모달 및 A4 인쇄 스타일
+       ===================================================================== */
+    #preview-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(30, 28, 26, 0.75);
+      z-index: 1000;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .preview-toolbar {
+      max-width: 210mm;
+      margin: 0 auto 16px auto;
+      background-color: var(--bg-card);
+      padding: 14px 20px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .mode-selector label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    /* A4 용지 규격 컨테이너 */
+    #print-area {
+      width: 210mm;
+      margin: 0 auto;
+    }
+
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #FFFFFF;
+      padding: 20mm 18mm 22mm 18mm;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .page-header {
+      text-align: right;
+      font-family: var(--font-serif);
+      font-size: 9.5pt;
+      color: #888888;
+      border-bottom: 1px solid #E0E0E0;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+    }
+
+    .page-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* 개별 필사 블록 */
+    .copy-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .copy-source {
+      font-family: var(--font-sans);
+      font-size: 9pt;
+      color: #777777;
+      margin-bottom: 6px;
+    }
+
+    /* 방식 B: 원문 아래 빈 줄에 따라쓰기 */
+    .copy-original {
+      font-family: var(--font-serif);
+      font-size: 12pt;
+      color: #111111;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+
+    .writing-lines {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .writing-line {
+      height: 32px;
+      border-bottom: 1px solid #D5D5D5;
+    }
+
+    /* 방식 A: 연한 회색 글씨 위에 덧쓰기 */
+    .copy-tracing {
+      font-family: var(--font-serif);
+      font-size: 13.5pt;
+      color: #BDBDBD; /* 연필로 덧쓰기 좋은 연한 회색 */
+      line-height: 2.3;
+      white-space: pre-wrap;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(2.3em - 1px),
+        #E2E2E2 calc(2.3em - 1px),
+        #E2E2E2 2.3em
+      );
+      padding-bottom: 4px;
+    }
+
+    .page-footer {
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 9.5pt;
+      color: #888888;
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #EEEEEE;
+    }
+
+    /* 모바일 반응형 */
+    @media (max-width: 640px) {
+      .form-row {
+        flex-direction: column;
+      }
+      .form-group.page-input {
+        flex: 1;
+      }
+      .preview-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      #print-area, .a4-page {
+        width: 100%;
+        min-height: auto;
+        padding: 16px;
+      }
+    }
+
+    /* =====================================================================
+       인쇄 전용 스타일 (@media print)
+       ===================================================================== */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #preview-modal {
+        position: static !important;
+        background: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .preview-toolbar {
+        display: none !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+      .a4-page {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 18mm 18mm 18mm 18mm !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>나의 필사 모음집</h1>
+    <p>마음에 남은 문장을 기록하고, 종이 위에 천천히 따라 써보세요.</p>
+  </header>
+
+  <div class="container">
+    <!-- 상태 알림 영역 -->
+    <div id="status-bar"></div>
+
+    <!-- 1. 글귀 입력 폼 -->
+    <section class="card">
+      <h2 class="card-title">✍️ 새로운 글귀 담기</h2>
+      <form id="quote-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="book-title">책 제목 *</label>
+            <input type="text" id="book-title" placeholder="예: 어린왕자" required>
+          </div>
+          <div class="form-group page-input">
+            <label for="book-page">페이지</label>
+            <input type="text" id="book-page" placeholder="예: 60p">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="book-quote">기억하고 싶은 글귀 *</label>
+          <textarea id="book-quote" placeholder="가장 중요한 것은 눈에 보이지 않아. 오로지 마음으로 보아야만 정확하게 볼 수 있지." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" id="save-btn">좋은 글귀 저장하기</button>
+      </form>
+    </section>
+
+    <!-- 2. 이번 달 우리 반의 마음을 사로잡은 문장 베스트 5 -->
+    <section class="card best-card" id="best-section">
+      <div class="best-header">
+        <h2 class="card-title">🏆 <span id="best-month-title">이번 달</span> 우리 반의 마음을 사로잡은 문장 베스트 5</h2>
+        <button type="button" class="btn btn-outline" id="print-best-btn" style="display: none;">✨ 베스트 5 바로 필사하기</button>
+      </div>
+      <div id="best-list" class="best-list">
+        <div class="empty-state" style="padding: 20px;">별점을 받은 이번 달 문장을 집계하고 있습니다...</div>
+      </div>
+    </section>
+
+    <!-- 3. 저장된 글귀 목록 -->
+    <section class="card">
+      <div class="card-title">📚 저장된 글귀 목록</div>
+      
+      <div class="list-controls">
+        <label class="select-all-label">
+          <input type="checkbox" id="select-all">
+          <span>전체 선택 (<span id="selected-count">0</span>/<span id="total-count">0</span>)</span>
+        </label>
+        <div class="action-buttons">
+          <button type="button" class="btn btn-outline" id="refresh-btn">새로고침</button>
+          <button type="button" class="btn btn-print" id="open-preview-btn">📄 필사지 미리보기</button>
+        </div>
+      </div>
+
+      <div id="quote-list" class="quote-list">
+        <div class="empty-state">불러오는 중입니다...</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. 필사지 미리보기 & 인쇄 모달 -->
+  <div id="preview-modal">
+    <div class="preview-toolbar">
+      <div class="mode-selector">
+        <strong>필사 방식:</strong>
+        <label>
+          <input type="radio" name="copy-mode" value="below" checked>
+          원문 아래 빈 줄에 따라쓰기
+        </label>
+        <label>
+          <input type="radio" name="copy-mode" value="trace">
+          연한 글씨 위에 덧쓰기
+        </label>
+      </div>
+      <div class="action-buttons">
+        <button type="button" class="btn btn-outline" id="close-preview-btn">닫기</button>
+        <button type="button" class="btn btn-print" onclick="window.print()">🖨️ 인쇄하기</button>
+      </div>
+    </div>
+
+    <!-- A4 페이지가 생성되는 영역 -->
+    <div id="print-area"></div>
+  </div>
+
+  <!-- 삭제 확인용 커스텀 모달 -->
+  <div id="confirm-modal" class="confirm-overlay">
+    <div class="confirm-box">
+      <p id="confirm-message">이 글귀를 삭제할까요? 구글 스프레드시트에서도 함께 삭제됩니다.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-outline" id="confirm-cancel-btn">취소</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 전역 상태 관리
+    let quotes = [];
+    let currentBestQuotes = [];
+    let pendingDeleteRow = null;
+
+    // DOM 요소
+    const statusBar = document.getElementById('status-bar');
+    const quoteForm = document.getElementById('quote-form');
+    const quoteListEl = document.getElementById('quote-list');
+    const bestListEl = document.getElementById('best-list');
+    const bestMonthTitleEl = document.getElementById('best-month-title');
+    const printBestBtn = document.getElementById('print-best-btn');
+    const selectAllCheckbox = document.getElementById('select-all');
+    const selectedCountEl = document.getElementById('selected-count');
+    const totalCountEl = document.getElementById('total-count');
+    const previewModal = document.getElementById('preview-modal');
+    const printArea = document.getElementById('print-area');
+    const confirmModal = document.getElementById('confirm-modal');
+
+    // 상태 메시지 표시 함수
+    function showStatus(type, message) {
+      statusBar.className = type;
+      statusBar.textContent = message;
+      if (type === 'success') {
+        setTimeout(() => {
+          statusBar.style.display = 'none';
+        }, 3500);
+      } else {
+        statusBar.style.display = 'block';
+      }
+    }
+
+    // API URL 설정 확인
+    function checkApiUrl() {
+      if (!API_URL || API_URL === "여기에 URL 붙여넣기" || !API_URL.startsWith("http")) {
+        showStatus('error', '⚠️ 설정 필요: index.html 파일 상단의 API_URL에 구글 Apps Script 웹 앱 주소를 붙여넣어 주세요.');
+        quoteListEl.innerHTML = '<div class="empty-state">구글 스프레드시트 연결 후 글귀 목록이 표시됩니다.</div>';
+        bestListEl.innerHTML = '<div class="empty-state" style="padding: 16px;">구글 스프레드시트 연결 후 베스트 5 문장이 표시됩니다.</div>';
+        return false;
+      }
+      return true;
+    }
+
+    // 1. 스프레드시트에서 데이터 불러오기 (GET)
+    async function loadQuotes() {
+      if (!checkApiUrl()) return;
+
+      showStatus('loading', '⏳ 스프레드시트에서 글귀를 불러오는 중입니다...');
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error('서버 응답 오류 (' + response.status + ')');
+        
+        const result = await response.json();
+        if (result.status === 'success') {
+          quotes = result.data.reverse(); // 최신 글귀가 위로 오도록 정렬
+          renderQuotes();
+          renderBestQuotes();
+          statusBar.style.display = 'none';
+        } else {
+          throw new Error(result.message || '데이터를 불러오지 못했습니다.');
+        }
+      } catch (error) {
+        console.error(error);
+        showStatus('error', '❌ 불러오기 실패: ' + error.message + ' (Apps Script 배포 권한이 "모든 사용자"인지 확인해 주세요.)');
+      }
+    }
+
+    // 이번 달 베스트 5 선정 및 렌더링
+    function renderBestQuotes() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+      const currentYmDot = `${currentYear}.${String(currentMonth).padStart(2, '0')}`;
+      const currentYmDash = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+
+      bestMonthTitleEl.textContent = `${currentMonth}월`;
+
+      // 이번 달에 저장되었고, 별점이 1점 이상인 글귀 필터링
+      let monthlyRated = quotes.filter(item => {
+        const dateStr = String(item.date || item.rawDate || '');
+        const isThisMonth = dateStr.startsWith(currentYmDot) || dateStr.startsWith(currentYmDash);
+        return isThisMonth && (Number(item.rating) || 0) > 0;
+      });
+
+      if (monthlyRated.length === 0) {
+        currentBestQuotes = [];
+        printBestBtn.style.display = 'none';
+        bestListEl.innerHTML = `
+          <div class="empty-state" style="padding: 20px;">
+            아직 ${currentMonth}월에 별점을 받은 문장이 없어요.<br>
+            아래 목록에서 마음에 드는 문장에 별(★)을 눌러 투표해 보세요!
+          </div>`;
+        return;
+      }
+
+      // 별점 높은 순 정렬 (동점일 경우 최신 등록 순)
+      monthlyRated.sort((a, b) => {
+        if (b.rating !== a.rating) return b.rating - a.rating;
+        return b.row - a.row;
+      });
+
+      currentBestQuotes = monthlyRated.slice(0, 5);
+      printBestBtn.style.display = 'inline-flex';
+      bestListEl.innerHTML = '';
+
+      currentBestQuotes.forEach((item, idx) => {
+        const rank = idx + 1;
+        const pageStr = item.page ? ` · ${escapeHtml(item.page)}` : '';
+        const starsDisplay = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+
+        const div = document.createElement('div');
+        div.className = 'best-item';
+        div.innerHTML = `
+          <div class="rank-badge ${rank === 1 ? 'top-1' : ''}">${rank}</div>
+          <div class="best-content">
+            <div class="best-quote">${escapeHtml(item.quote)}</div>
+            <div class="best-meta">
+              <span>${escapeHtml(item.title)}${pageStr}</span>
+              <span class="best-stars" title="${item.rating}점">${starsDisplay} (${item.rating}점)</span>
+            </div>
+          </div>
+        `;
+        bestListEl.appendChild(div);
+      });
+    }
+
+    // 베스트 5 바로 필사하기 버튼
+    printBestBtn.addEventListener('click', () => {
+      if (currentBestQuotes.length === 0) return;
+      generatePrintPages(currentBestQuotes);
+      previewModal.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    });
+
+    // 목록 화면 그리기
+    function renderQuotes() {
+      totalCountEl.textContent = quotes.length;
+      
+      if (quotes.length === 0) {
+        quoteListEl.innerHTML = '<div class="empty-state">아직 저장된 글귀가 없습니다. 위 입력창에서 첫 문장을 기록해 보세요!</div>';
+        updateSelectedCount();
+        return;
+      }
+
+      quoteListEl.innerHTML = '';
+      quotes.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'quote-item';
+        
+        const pageStr = item.page ? ` · ${escapeHtml(item.page)}` : '';
+        const currentRating = Number(item.rating) || 0;
+
+        // 별 1~5개 버튼 HTML 생성
+        let starsHtml = '';
+        for (let s = 1; s <= 5; s++) {
+          const isActive = s <= currentRating ? 'active' : '';
+          starsHtml += `<button type="button" class="star-btn ${isActive}" onclick="rateQuote(${item.row}, ${s})" title="${s}점 주기">★</button>`;
+        }
+        
+        div.innerHTML = `
+          <input type="checkbox" class="quote-checkbox" data-id="${item.row}" checked>
+          <div class="quote-content">
+            <div class="quote-meta">
+              <span><strong>${escapeHtml(item.title)}</strong>${pageStr}</span>
+              <span>${escapeHtml(item.date || '')}</span>
+            </div>
+            <div class="quote-text">${escapeHtml(item.quote)}</div>
+            <div class="quote-footer">
+              <div class="star-rating">
+                ${starsHtml}
+                <span class="rating-score">${currentRating > 0 ? currentRating + '점' : '별점을 눌러보세요'}</span>
+              </div>
+              <button type="button" class="btn-delete" onclick="deleteQuote(${item.row})" title="삭제">삭제</button>
+            </div>
+          </div>
+        `;
+        quoteListEl.appendChild(div);
+      });
+
+      // 체크박스 이벤트 연결
+      document.querySelectorAll('.quote-checkbox').forEach(cb => {
+        cb.addEventListener('change', updateSelectedCount);
+      });
+      
+      selectAllCheckbox.checked = true;
+      updateSelectedCount();
+    }
+
+    // 별점 저장하기 (POST)
+    async function rateQuote(rowNumber, rating) {
+      if (!checkApiUrl()) return;
+
+      // 사용자 경험을 위해 화면에 먼저 즉시 반영 (Optimistic UI)
+      const target = quotes.find(q => q.row === rowNumber);
+      const prevRating = target ? target.rating : 0;
+      if (target) {
+        // 같은 별점을 다시 누르면 0점으로 취소
+        target.rating = (prevRating === rating) ? 0 : rating;
+        renderQuotes();
+        renderBestQuotes();
+      }
+
+      const finalRating = target ? target.rating : rating;
+      showStatus('loading', '⭐ 별점을 스프레드시트에 반영하고 있습니다...');
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'rate',
+            row: rowNumber,
+            rating: finalRating
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === 'success') {
+          showStatus('success', finalRating > 0 ? `⭐ ${finalRating}점이 반영되었습니다!` : '별점이 취소되었습니다.');
+        } else {
+          throw new Error(result.message || '별점 반영 중 오류가 발생했습니다.');
+        }
+      } catch (error) {
+        console.error(error);
+        // 실패 시 원래 별점으로 복구
+        if (target) {
+          target.rating = prevRating;
+          renderQuotes();
+          renderBestQuotes();
+        }
+        showStatus('error', '❌ 별점 저장 실패: ' + error.message + ' (Code.gs 수정 후 새 버전으로 배포했는지 확인해 주세요.)');
+      }
+    }
+
+    // 선택된 개수 업데이트
+    function updateSelectedCount() {
+      const checkboxes = document.querySelectorAll('.quote-checkbox');
+      const checked = document.querySelectorAll('.quote-checkbox:checked');
+      selectedCountEl.textContent = checked.length;
+      selectAllCheckbox.checked = checkboxes.length > 0 && checkboxes.length === checked.length;
+    }
+
+    // 전체 선택 토글
+    selectAllCheckbox.addEventListener('change', (e) => {
+      const isChecked = e.target.checked;
+      document.querySelectorAll('.quote-checkbox').forEach(cb => {
+        cb.checked = isChecked;
+      });
+      updateSelectedCount();
+    });
+
+    // 2. 새 글귀 저장하기 (POST)
+    quoteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!checkApiUrl()) return;
+
+      const title = document.getElementById('book-title').value.trim();
+      let page = document.getElementById('book-page').value.trim();
+      const quote = document.getElementById('book-quote').value.trim();
+
+      if (!title || !quote) return;
+      // 숫자만 입력한 경우 자동으로 'p' 붙이기
+      if (page && /^\d+$/.test(page)) {
+        page += 'p';
+      }
+
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.disabled = true;
+      showStatus('loading', '⏳ 스프레드시트에 글귀를 저장하고 있습니다...');
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // CORS preflight 방지
+          body: JSON.stringify({
+            action: 'add',
+            title: title,
+            page: page,
+            quote: quote
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === 'success') {
+          quoteForm.reset();
+          showStatus('success', '✅ 좋은 글귀가 성공적으로 저장되었습니다!');
+          await loadQuotes();
+        } else {
+          throw new Error(result.message || '저장 중 오류가 발생했습니다.');
+        }
+      } catch (error) {
+        console.error(error);
+        showStatus('error', '❌ 저장 실패: ' + error.message);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    // 3. 글귀 삭제하기 (커스텀 모달 열기)
+    function deleteQuote(rowNumber) {
+      if (!checkApiUrl()) return;
+      pendingDeleteRow = rowNumber;
+      confirmModal.style.display = 'flex';
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+      pendingDeleteRow = null;
+      confirmModal.style.display = 'none';
+    });
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', async () => {
+      const rowNumber = pendingDeleteRow;
+      confirmModal.style.display = 'none';
+      if (!rowNumber) return;
+
+      showStatus('loading', '⏳ 글귀를 삭제하는 중입니다...');
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete',
+            row: rowNumber
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === 'success') {
+          showStatus('success', '🗑️ 글귀가 삭제되었습니다.');
+          await loadQuotes();
+        } else {
+          throw new Error(result.message || '삭제 중 오류가 발생했습니다.');
+        }
+      } catch (error) {
+        console.error(error);
+        showStatus('error', '❌ 삭제 실패: ' + error.message);
+      } finally {
+        pendingDeleteRow = null;
+      }
+    });
+
+    // 4. 필사지 미리보기 생성
+    document.getElementById('open-preview-btn').addEventListener('click', () => {
+      const selectedIds = Array.from(document.querySelectorAll('.quote-checkbox:checked'))
+        .map(cb => Number(cb.dataset.id));
+
+      if (selectedIds.length === 0) {
+        showStatus('error', '⚠️ 필사지에 넣을 글귀를 최소 1개 이상 선택해 주세요.');
+        return;
+      }
+
+      const selectedQuotes = quotes.filter(q => selectedIds.includes(q.row));
+      generatePrintPages(selectedQuotes);
+      previewModal.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    });
+
+    // 미리보기 닫기
+    document.getElementById('close-preview-btn').addEventListener('click', () => {
+      previewModal.style.display = 'none';
+      document.body.style.overflow = 'auto';
+    });
+
+    // 필사 방식 변경 시 다시 그리기
+    document.querySelectorAll('input[name="copy-mode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const selectedIds = Array.from(document.querySelectorAll('.quote-checkbox:checked'))
+          .map(cb => Number(cb.dataset.id));
+        const selectedQuotes = quotes.filter(q => selectedIds.includes(q.row));
+        generatePrintPages(selectedQuotes);
+      });
+    });
+
+    // A4 페이지 분할 및 렌더링 로직
+    function generatePrintPages(selectedQuotes) {
+      const mode = document.querySelector('input[name="copy-mode"]:checked').value;
+      printArea.innerHTML = '';
+
+      // 한 페이지에 적절한 분량(약 3~4개, 글자 수에 따라 유동적 분할) 계산
+      const pages = [];
+      let currentPage = [];
+      let currentWeight = 0;
+
+      selectedQuotes.forEach(item => {
+        // 글자 수와 줄바꿈을 고려해 페이지 내 차지하는 높이 가중치 계산 (최대 100 기준)
+        const lineBreaks = (item.quote.match(/\n/g) || []).length;
+        const estimatedLines = Math.ceil(item.quote.length / 42) + lineBreaks;
+        const weight = mode === 'below' 
+          ? 18 + (estimatedLines * 8) // 원문 + 빈 줄 공간
+          : 15 + (estimatedLines * 7); // 덧쓰기 공간
+
+        if (currentPage.length > 0 && (currentWeight + weight > 95 || currentPage.length >= 4)) {
+          pages.push(currentPage);
+          currentPage = [];
+          currentWeight = 0;
+        }
+        currentPage.push({ ...item, estimatedLines });
+        currentWeight += weight;
+      });
+
+      if (currentPage.length > 0) {
+        pages.push(currentPage);
+      }
+
+      // 페이지별 DOM 생성
+      pages.forEach((pageItems, pageIndex) => {
+        const pageEl = document.createElement('div');
+        pageEl.className = 'a4-page';
+
+        let blocksHtml = '';
+        pageItems.forEach(item => {
+          const sourceText = item.page ? `${escapeHtml(item.title)} · ${escapeHtml(item.page)}` : escapeHtml(item.title);
+          
+          if (mode === 'below') {
+            // 방식 B: 원문 아래 빈 줄 2~3줄 (글 길이에 따라 최소 2줄~최대 4줄 자동 조절)
+            const blankLineCount = Math.min(Math.max(item.estimatedLines + 1, 2), 4);
+            let linesHtml = '';
+            for (let i = 0; i < blankLineCount; i++) {
+              linesHtml += '<div class="writing-line"></div>';
+            }
+
+            blocksHtml += `
+              <div class="copy-block">
+                <div class="copy-source">${sourceText}</div>
+                <div class="copy-original">${escapeHtml(item.quote)}</div>
+                <div class="writing-lines">${linesHtml}</div>
+              </div>
+            `;
+          } else {
+            // 방식 A: 연한 회색 글씨 위에 덧쓰기
+            blocksHtml += `
+              <div class="copy-block">
+                <div class="copy-source">${sourceText}</div>
+                <div class="copy-tracing">${escapeHtml(item.quote)}</div>
+              </div>
+            `;
+          }
+        });
+
+        pageEl.innerHTML = `
+          <div>
+            <div class="page-header">날짜 : &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;&nbsp;일</div>
+            <div class="page-body">${blocksHtml}</div>
+          </div>
+          <div class="page-footer">나의 필사 모음집 &nbsp;|&nbsp; - ${pageIndex + 1} -</div>
+        `;
+
+        printArea.appendChild(pageEl);
+      });
+    }
+
+    // HTML 특수문자 이스케이프 (보안 및 줄바꿈 유지)
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 새로고침 버튼
+    document.getElementById('refresh-btn').addEventListener('click', loadQuotes);
+
+    // 앱 시작 시 목록 불러오기
+    window.addEventListener('DOMContentLoaded', loadQuotes);
+  </script>
+</body>
+</html>
