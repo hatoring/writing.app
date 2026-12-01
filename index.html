@@ -900,6 +900,24 @@
     const studentActiveActions = document.getElementById('student-active-actions');
     const changeStudentBtn = document.getElementById('change-student-btn');
     const statusBar = document.getElementById('status-bar');
+    const quoteForm = document.getElementById('quote-form');
+    const quoteListEl = document.getElementById('quote-list');
+    const bestListEl = document.getElementById('best-list');
+    const bestMonthTitleEl = document.getElementById('best-month-title');
+    const printBestBtn = document.getElementById('print-best-btn');
+    const selectAllCheckbox = document.getElementById('select-all');
+    const selectedCountEl = document.getElementById('selected-count');
+    const totalCountEl = document.getElementById('total-count');
+    const previewModal = document.getElementById('preview-modal');
+    const printArea = document.getElementById('print-area');
+    const confirmModal = document.getElementById('confirm-modal');
+
+    // 상태 메시지 표시
+    function showStatus(type, message) {
+      statusBar.className = type;
+      statusBar.textContent = message;
+    }
+
     // 학생 아이디 UI 갱신 (한 번 만들면 localStorage에 저장되어 다음 방문 시 자동 로그인)
     function updateStudentLoginUI() {
       if (currentStudentId) {
@@ -923,7 +941,31 @@
       currentStudentId = inputVal;
       localStorage.setItem(STUDENT_STORAGE_KEY, currentStudentId);
       updateStudentLoginUI();
-      showStatus('success', `🎉 '${currentStudentId}' 아이디로 자동 로그인이 설정되었습니다!`);
+
+      if (checkApiUrl()) {
+        showStatus('loading', `⏳ '${currentStudentId}' 아이디를 스프레드시트에 등록하는 중입니다...`);
+        try {
+          const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'register_student',
+              studentId: currentStudentId
+            })
+          });
+          const result = await response.json();
+          if (result.status !== 'success') {
+            throw new Error(result.message || '아이디 등록 실패');
+          }
+          showStatus('success', `🎉 '${currentStudentId}' 아이디가 저장되었고 자동 로그인이 설정되었습니다!`);
+        } catch (error) {
+          console.error(error);
+          showStatus('error', `⚠️ 아이디는 브라우저에 저장되었지만 시트 기록 중 오류가 났어요: ${error.message}`);
+        }
+      } else {
+        showStatus('success', `🎉 '${currentStudentId}' 아이디로 자동 로그인이 설정되었습니다!`);
+      }
+
       await loadQuotes();
     });
 
