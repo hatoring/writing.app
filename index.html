@@ -589,55 +589,58 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      justify-content: space-between;
+      gap: 16px;
     }
 
     /* 개별 필사 블록 */
     .copy-block {
       break-inside: avoid;
       page-break-inside: avoid;
+      margin-bottom: 14px;
     }
 
     .copy-source {
       font-family: var(--font-sans);
       font-size: 9pt;
-      color: #777777;
-      margin-bottom: 6px;
+      color: #666666;
+      margin-bottom: 4px;
+      font-weight: 500;
     }
 
-    /* 방식 B: 원문 아래 빈 줄에 따라쓰기 */
     .copy-original {
       font-family: var(--font-serif);
       font-size: 12pt;
-      color: #111111;
-      line-height: 1.8;
+      color: #222222;
+      line-height: 1.65;
+      margin-bottom: 10px;
       white-space: pre-wrap;
-      margin-bottom: 8px;
     }
 
     .writing-lines {
       display: flex;
       flex-direction: column;
+      gap: 6px;
     }
 
     .writing-line {
-      height: 32px;
+      height: 30px;
       border-bottom: 1px solid #D5D5D5;
     }
 
     /* 방식 A: 연한 회색 글씨 위에 덧쓰기 */
     .copy-tracing {
       font-family: var(--font-serif);
-      font-size: 13.5pt;
+      font-size: 13pt;
       color: #BDBDBD; /* 연필로 덧쓰기 좋은 연한 회색 */
-      line-height: 2.3;
+      line-height: 2.2;
       white-space: pre-wrap;
       background-image: repeating-linear-gradient(
         to bottom,
         transparent 0,
-        transparent calc(2.3em - 1px),
-        #E2E2E2 calc(2.3em - 1px),
-        #E2E2E2 2.3em
+        transparent calc(2.2em - 1px),
+        #E2E2E2 calc(2.2em - 1px),
+        #E2E2E2 2.2em
       );
       padding-bottom: 4px;
     }
@@ -1198,26 +1201,41 @@
       const mode = document.querySelector('input[name="copy-mode"]:checked').value;
       printArea.innerHTML = '';
 
-      // 한 페이지에 적절한 분량(약 3~4개, 글자 수에 따라 유동적 분할) 계산
+      // 각 문장별 실제 예상 줄 수(원문 줄바꿈 + 한 줄 글자 수 기준) 계산
+      const measureQuoteLines = (quoteText) => {
+        const paragraphs = String(quoteText || '').split('\n');
+        let totalLines = 0;
+        paragraphs.forEach(line => {
+          // A4 가로 폭 기준 한 줄에 약 36~40자 정도 들어가므로 38자 단위로 줄 수 계산
+          const len = line.trim().length;
+          totalLines += len === 0 ? 1 : Math.ceil(len / 38);
+        });
+        return Math.max(1, totalLines);
+      };
+
+      // 한 페이지에 적절한 분량(약 3~4개, 실제 줄 수 기준 유동 분할) 계산
       const pages = [];
       let currentPage = [];
-      let currentWeight = 0;
+      let currentLineBudget = 0;
 
       selectedQuotes.forEach(item => {
-        // 글자 수와 줄바꿈을 고려해 페이지 내 차지하는 높이 가중치 계산 (최대 100 기준)
-        const lineBreaks = (item.quote.match(/\n/g) || []).length;
-        const estimatedLines = Math.ceil(item.quote.length / 42) + lineBreaks;
-        const weight = mode === 'below' 
-          ? 18 + (estimatedLines * 8) // 원문 + 빈 줄 공간
-          : 15 + (estimatedLines * 7); // 덧쓰기 공간
+        const quoteLines = measureQuoteLines(item.quote);
+        // 따라쓰기 줄 수 = 문장 길이와 거의 1:1로 맞추되 최소 2줄, 최대 8줄 제한
+        const writingLineCount = mode === 'below'
+          ? Math.min(Math.max(quoteLines, 2), 8)
+          : Math.min(Math.max(quoteLines - 1, 1), 4);
 
-        if (currentPage.length > 0 && (currentWeight + weight > 95 || currentPage.length >= 4)) {
+        // 한 블록이 차지하는 대략적 줄 단위 높이 (원문 줄 수 + 따라쓰기 줄 수 + 제목/여백 2줄)
+        const blockUnits = quoteLines + writingLineCount + 2;
+
+        // A4 한 페이지 기준 약 28~30줄 단위 내외로 자연스럽게 넘김
+        if (currentPage.length > 0 && (currentLineBudget + blockUnits > 30 || currentPage.length >= 4)) {
           pages.push(currentPage);
           currentPage = [];
-          currentWeight = 0;
+          currentLineBudget = 0;
         }
-        currentPage.push({ ...item, estimatedLines });
-        currentWeight += weight;
+        currentPage.push({ ...item, quoteLines, writingLineCount });
+        currentLineBudget += blockUnits;
       });
 
       if (currentPage.length > 0) {
@@ -1234,10 +1252,9 @@
           const sourceText = item.page ? `${escapeHtml(item.title)} · ${escapeHtml(item.page)}` : escapeHtml(item.title);
           
           if (mode === 'below') {
-            // 방식 B: 원문 아래 빈 줄 2~3줄 (글 길이에 따라 최소 2줄~최대 4줄 자동 조절)
-            const blankLineCount = Math.min(Math.max(item.estimatedLines + 1, 2), 4);
+            // 문장 길이에 맞춰 생성된 따라쓰기 줄
             let linesHtml = '';
-            for (let i = 0; i < blankLineCount; i++) {
+            for (let i = 0; i < item.writingLineCount; i++) {
               linesHtml += '<div class="writing-line"></div>';
             }
 
@@ -1249,11 +1266,17 @@
               </div>
             `;
           } else {
-            // 방식 A: 연한 회색 글씨 위에 덧쓰기
+            // 연한 회색 글씨 덧쓰기 + 문장 길이에 맞춘 최소 보조 줄
+            let extraLinesHtml = '';
+            for (let i = 0; i < item.writingLineCount; i++) {
+              extraLinesHtml += '<div class="writing-line"></div>';
+            }
+
             blocksHtml += `
               <div class="copy-block">
                 <div class="copy-source">${sourceText}</div>
                 <div class="copy-tracing">${escapeHtml(item.quote)}</div>
+                <div class="writing-lines">${extraLinesHtml}</div>
               </div>
             `;
           }
